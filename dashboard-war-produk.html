@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard War Produk</title>
+<style>
+*{box-sizing:border-box;font-family:Arial,sans-serif}
+body{background:#0f172a;color:#fff;padding:20px}
+.container{max-width:1100px;margin:auto}
+.card{background:#1e293b;padding:20px;border-radius:14px;margin-bottom:18px}
+h1{color:#22c55e;text-align:center}
+input,button{padding:12px;border-radius:10px;border:none}
+input{width:100%;margin:8px 0}
+button{cursor:pointer}
+.countdown{font-size:42px;text-align:center;font-weight:bold;color:#22c55e}
+.clock{text-align:center;font-size:24px}
+.product{display:flex;justify-content:space-between;align-items:center;background:#334155;padding:12px;border-radius:10px;margin-top:10px}
+.actions{display:flex;gap:8px}
+#statusWar{margin-top:12px;padding:10px;background:#0f172a;border-radius:10px}
+</style>
+</head>
+<body>
+<div class="container">
+
+<h1>⚡ Dashboard War Produk</h1>
+
+<div class="card">
+<h2>🕒 Jam Sekarang</h2>
+<div id="clock" class="clock"></div>
+</div>
+
+<div class="card">
+<h2>⏳ Countdown War</h2>
+<input type="datetime-local" id="warTime">
+<button onclick="startCountdown()">Mulai Countdown</button>
+<div id="countdown" class="countdown">00:00:00</div>
+</div>
+
+<div class="card">
+<h2>📦 Daftar Produk</h2>
+<input type="text" id="productName" placeholder="Nama Produk">
+<input type="text" id="productLink" placeholder="Link Produk">
+<button onclick="addProduct()">Tambah Produk</button>
+<div id="productList"></div>
+</div>
+
+<div class="card">
+<h2>✅ Persiapan War</h2>
+<label><input type="checkbox" class="check"> Voucher sudah diklaim</label><br><br>
+<label><input type="checkbox" class="check"> Saldo tersedia</label><br><br>
+<label><input type="checkbox" class="check"> Alamat sudah benar</label><br><br>
+<label><input type="checkbox" class="check"> Metode pembayaran dipilih</label><br><br>
+<label><input type="checkbox" class="check"> Produk sudah dibuka</label>
+<div id="statusWar">Status: 🔴 Belum Siap</div>
+</div>
+
+</div>
+
+<script>
+function updateClock(){
+ document.getElementById("clock").innerText=new Date().toLocaleTimeString("id-ID");
+}
+setInterval(updateClock,1000); updateClock();
+
+function playAlarm(){
+ try{
+ const ctx=new(window.AudioContext||window.webkitAudioContext)();
+ const osc=ctx.createOscillator();
+ osc.connect(ctx.destination);
+ osc.start();
+ setTimeout(()=>osc.stop(),800);
+ }catch(e){}
+}
+
+if("Notification" in window){ Notification.requestPermission(); }
+
+function notify(title,body){
+ if(Notification.permission==="granted"){
+   new Notification(title,{body});
+ }
+}
+
+function saveProducts(){
+ localStorage.setItem("warProducts",document.getElementById("productList").innerHTML);
+}
+
+function loadProducts(){
+ const d=localStorage.getItem("warProducts");
+ if(d) document.getElementById("productList").innerHTML=d;
+}
+loadProducts();
+
+function addProduct(){
+ const name=document.getElementById("productName").value.trim();
+ const link=document.getElementById("productLink").value.trim();
+ if(!name || !link) return;
+
+ const item=document.createElement("div");
+ item.className="product";
+ item.innerHTML=`
+ <span>${name}</span>
+ <div class="actions">
+ <a href="${link}" target="_blank" class="produk-link"><button>Buka Produk</button></a>
+ <button class="hapus">Hapus</button>
+ </div>`;
+
+ document.getElementById("productList").appendChild(item);
+ saveProducts();
+ document.getElementById("productName").value="";
+ document.getElementById("productLink").value="";
+}
+
+document.addEventListener("click",e=>{
+ if(e.target.classList.contains("hapus")){
+   e.target.closest(".product").remove();
+   saveProducts();
+ }
+});
+
+document.querySelectorAll(".check").forEach(c=>{
+ c.addEventListener("change",()=>{
+   const all=[...document.querySelectorAll(".check")];
+   const checked=all.filter(x=>x.checked).length;
+   document.getElementById("statusWar").innerText =
+      checked===all.length ? "Status: 🟢 Siap War" : `Status: 🟡 Persiapan ${checked}/${all.length}`;
+ });
+});
+
+let countdownInterval;
+
+function startCountdown(){
+ clearInterval(countdownInterval);
+
+ const target=new Date(document.getElementById("warTime").value).getTime();
+ let preAlert=false;
+ let opened=false;
+
+ countdownInterval=setInterval(()=>{
+   const now=Date.now();
+   const distance=target-now;
+
+   if(distance<=0){
+      document.getElementById("countdown").innerText="🔥 WAR DIMULAI!";
+      playAlarm();
+      notify("WAR DIMULAI!","Silakan buka halaman produk.");
+      clearInterval(countdownInterval);
+      return;
+   }
+
+   const totalSec=Math.floor(distance/1000);
+
+   if(totalSec<=10 && !preAlert){
+      preAlert=true;
+      playAlarm();
+      notify("Persiapan War","10 detik lagi war dimulai.");
+   }
+
+   if(totalSec<=5 && !opened){
+      opened=true;
+      document.querySelectorAll(".produk-link").forEach(link=>{
+         window.open(link.href,"_blank");
+      });
+   }
+
+   const h=Math.floor(distance/3600000);
+   const m=Math.floor((distance%3600000)/60000);
+   const s=Math.floor((distance%60000)/1000);
+
+   document.getElementById("countdown").innerText=
+      String(h).padStart(2,"0")+":"+
+      String(m).padStart(2,"0")+":"+
+      String(s).padStart(2,"0");
+
+ },1000);
+}
+</script>
+</body>
+</html>
